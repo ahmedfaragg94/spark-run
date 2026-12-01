@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Spark Run</title>
+<style>
+html,body{margin:0;overflow:hidden;background:#0b1026;touch-action:none}
+#hud{position:fixed;top:12px;left:16px;color:#fff;font:bold 22px sans-serif}
+</style></head><body>
+<div id="hud">عملات: 0</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1026);
+scene.fog=new THREE.Fog(0x0b1026,10,45);
+const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,100);
+cam.position.set(0,4,7);cam.lookAt(0,1,-5);
+const r=new THREE.WebGLRenderer({antialias:true});
+r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x334466,1.2));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(9,200),new THREE.MeshStandardMaterial({color:0x1b2a5c}));
+ground.rotation.x=-Math.PI/2;ground.position.z=-80;scene.add(ground);
+// فولتو: جسم أخضر نعناعي + ودان وديل أصفر ليموني
+const volto=new THREE.Group();
+const mint=new THREE.MeshStandardMaterial({color:0x7fe6b8}),lemon=new THREE.MeshStandardMaterial({color:0xe6f542});
+const body=new THREE.Mesh(new THREE.SphereGeometry(0.6,24,24),mint);body.position.y=0.6;volto.add(body);
+[-0.3,0.3].forEach(x=>{const e=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.7,12),lemon);e.position.set(x,1.5,0);volto.add(e)});
+const tail=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.8,12),lemon);tail.position.set(0,0.7,0.8);tail.rotation.x=Math.PI/2;volto.add(tail);
+scene.add(volto);
+let lane=0,vy=0,y=0,slide=0,speed=0.25,coins=0;
+const items=[];
+function spawn(z){
+ const l=Math.floor(Math.random()*3)-1;
+ if(Math.random()<0.7){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.1,16),new THREE.MeshStandardMaterial({color:0xffd700,emissive:0x665500}));c.rotation.x=Math.PI/2;c.position.set(l*2.5,1,z);c.userData.t='coin';scene.add(c);items.push(c)}
+ else{const o=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,1),new THREE.MeshStandardMaterial({color:0xff4d6d}));o.position.set(l*2.5,0.6,z);o.userData.t='obs';scene.add(o);items.push(o)}
+}
+for(let i=0;i<20;i++)spawn(-i*8-10);
+let sx,sy;
+addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY});
+addEventListener('touchend',e=>{
+ const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(Math.abs(dx)>Math.abs(dy)){if(dx>30&&lane<1)lane++;if(dx<-30&&lane>-1)lane--}
+ else{if(dy<-30&&y==0)vy=0.28;if(dy>30)slide=30}
+});
+function loop(){
+ requestAnimationFrame(loop);
+ volto.position.x+=(lane*2.5-volto.position.x)*0.2;
+ vy-=0.015;y=Math.max(0,y+vy);if(y==0)vy=0;volto.position.y=y;
+ volto.scale.y=slide>0?0.5:1;if(slide>0)slide--;
+ speed+=0.00004;
+ items.forEach(it=>{
+  it.position.z+=speed*3;
+  if(it.userData.t=='coin')it.rotation.z+=0.1;
+  const close=Math.abs(it.position.z)<0.9&&Math.abs(it.position.x-volto.position.x)<1.1;
+  if(close){
+   if(it.userData.t=='coin'){it.position.z=-150;coins++;document.getElementById('hud').textContent='عملات: '+coins}
+   else if(y<1&&slide==0){coins=0;speed=0.25;it.position.z=-150;document.getElementById('hud').textContent='عملات: 0'}
+  }
+  if(it.position.z>8){it.position.z=-150+Math.random()*-10;it.position.x=(Math.floor(Math.random()*3)-1)*2.5}
+ });
+ r.render(scene,cam);
+}
+loop();
+</script></body></html>
